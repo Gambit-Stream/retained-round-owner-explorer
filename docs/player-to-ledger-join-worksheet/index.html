@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Player-to-Ledger Join Worksheet: 6 Cases | Gambit Stream</title>
+  <meta name="description" content="Download a CSV with 4 open rows. Each row preserves candidate account references, the receiving owner and the next check.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://gambit-stream.github.io/retained-round-owner-explorer/player-to-ledger-join-worksheet/">
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #15283a; background: #f5f8fb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; line-height: 1.6; }
+    main { width: min(1090px, calc(100% - 2.5rem)); margin: 0 auto 4rem; }
+    .intro { padding: 3rem 0 1.75rem; max-width: 50rem; }
+    h1, h2 { line-height: 1.15; margin: 0 0 0.65em; }
+    h1 { font-size: clamp(2.25rem, 5vw, 4.2rem); letter-spacing: -0.045em; }
+    h2 { font-size: clamp(1.3rem, 3vw, 1.75rem); }
+    p { margin: 0 0 1em; }
+    a { color: #174f83; text-underline-offset: 0.2em; }
+    nav { border-bottom: 1px solid #cfdbe5; }
+    nav p { width: min(1090px, calc(100% - 2.5rem)); margin: auto; padding: 0.8rem 0; }
+    .panel { background: white; border: 1px solid #cfdbe5; border-radius: 0.9rem; padding: clamp(1rem, 3vw, 1.75rem); margin: 0 0 1.35rem; }
+    .controls { display: flex; gap: .45rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    button { font: inherit; padding: .5rem .85rem; color: #163953; background: white; border: 1px solid #6f8798; border-radius: .45rem; cursor: pointer; }
+    button[aria-pressed="true"], #export { background: #123c55; color: white; border-color: #123c55; }
+    :focus-visible { outline: 3px solid #235a9e; outline-offset: 3px; }
+    .scroll { max-width: 100%; overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; text-align: left; }
+    table.review { min-width: 48rem; }
+    .scroll-hint { display: none; }
+    caption { text-align: left; padding-bottom: .4rem; font-weight: 600; }
+    th, td { padding: .58rem .65rem; vertical-align: top; border-bottom: 1px solid #dbe5ed; }
+    th { background: #eaf2f8; }
+    tr:nth-child(even) { background: #f8fafc; }
+    .matched { color: #175138; font-weight: 650; }
+    .missing, .ambiguous { color: #8a3911; font-weight: 650; }
+    summary { cursor: pointer; font-weight: 650; }
+    details table { margin-top: .6rem; }
+    .author { display: flex; align-items: center; gap: 1rem; }
+    figure { margin: 0; width: 112px; flex: 0 0 112px; }
+    figure img { display: block; width: 100%; height: auto; border-radius: 0.35rem; }
+    figcaption { font-size: .7rem; color: #405971; }
+    @media (max-width: 500px) { main, nav p { width: calc(100% - 1.5rem); } .intro { padding-top: 1.9rem; } .author { align-items: flex-start; } .scroll-hint { display: block; font-size: .85rem; } }
+  </style>
+</head>
+<body>
+  <nav aria-label="Evidence resources"><p><a href="../">Gambit Stream evidence resources</a></p></nav>
+  <main>
+    <header class="intro">
+      <h1>Player-to-Ledger Join Worksheet</h1>
+      <p>Review which player export rows map to one ledger account. Four of the six synthetic rows stay open. The worksheet retains their candidate accounts and gives the receiving team a check to perform for each.</p>
+    </header>
+
+    <section class="panel" aria-labelledby="review-heading">
+      <h2 id="review-heading">Review the join results</h2>
+      <p>Match on the operator, player reference and currency together. A row with no exact candidate is missing. A row with multiple exact candidates is ambiguous. Keep both open.</p>
+      <div class="controls" aria-label="Worksheet controls">
+        <button id="show-all" type="button" aria-pressed="true">All matches</button>
+        <button id="show-open" type="button" aria-pressed="false">Open matches</button>
+        <button id="export" type="button">Download open rows</button>
+      </div>
+      <p id="row-count" aria-live="polite"></p>
+      <p class="scroll-hint">Scroll the table to see all columns.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Scrollable join result table">
+        <table class="review">
+          <caption>GS-PAM-17 · 10:00 UTC snapshot</caption>
+          <thead><tr>
+            <th scope="col">Result</th><th scope="col">Operator</th><th scope="col">Player</th><th scope="col">Currency</th><th scope="col">Candidate account</th><th scope="col">Receives</th><th scope="col">Next check</th>
+          </tr></thead>
+          <tbody id="review-rows"></tbody>
+        </table>
+      </div>
+      <noscript><p>Enable JavaScript to run the join and download the open rows. The worksheet uses only the included fictional inputs.</p></noscript>
+    </section>
+
+    <section class="panel">
+      <h2>Inspect the candidates</h2>
+      <p>ELK's P-17 has separate EUR and USD ledger accounts. ELK's P-19 stays missing even though FIR has an account with the same player reference and currency. Check the crosswalk's scope before taking a visually similar ID as evidence.</p>
+      <details>
+        <summary>Show the synthetic ledger input</summary>
+        <div class="scroll" tabindex="0" role="region" aria-label="Scrollable candidate account table">
+          <table>
+            <caption>Ledger candidate input for GS-PAM-17</caption>
+            <thead><tr><th scope="col">Operator</th><th scope="col">Player</th><th scope="col">Currency</th><th scope="col">Account</th></tr></thead>
+            <tbody id="ledger-rows"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <section class="panel">
+      <h2>Assign the unresolved rows</h2>
+      <p>Give the missing or ambiguous row to the receiving owner with the exact snapshot, key and candidate references. Keep the row open until that owner records a decision linked to the evidence. Treat even a unique join as a candidate for review. Confirm account role and the export window before accepting a migration.</p>
+      <p>This worksheet runs locally against invented records. It does not open a wallet or verify balances. For reporting export and integration context, see <a href="https://gambitstream.com/player-account-management/?utm_source=github_pages&amp;utm_medium=organic_resource&amp;utm_campaign=player_ledger_join_20261209&amp;utm_content=gs_github_pages_20261108_a02">Gambit Stream's player account management platform</a>.</p>
+    </section>
+
+    <footer class="panel author">
+      <figure>
+        <img id="author-photo" width="112" height="112" alt="Portrait of Dmytro Nasyrov wearing a dark suit and light blue shirt against a dark background." src="data:image/jpeg;base64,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">
+        <figcaption>Dmytro Nasyrov. Photo supplied by the author.</figcaption>
+      </figure>
+      <p><em>Written by <a href="https://pharosproduction.com/dmytro-nasyrov/">Dmytro Nasyrov</a> PhD, software architect with 24 years of production experience. Dmytro is the founder and CTO of Pharos Production. He works on production software architecture for FinTech, AI, Web3 and blockchain systems.</em></p>
+    </footer>
+  </main>
+  <script>
+    const players = [
+      ["ELK", "P-17", "EUR"], ["ELK", "P-17", "USD"], ["ELK", "P-18", "EUR"],
+      ["ELK", "P-19", "EUR"], ["FIR", "P-61", "USD"], ["FIR", "P-70", "GBP"],
+    ];
+    const ledger = [
+      ["ELK", "P-17", "EUR", "L-125"], ["ELK", "P-17", "USD", "L-123"],
+      ["ELK", "P-18", "EUR", "L-335"], ["ELK", "P-18", "EUR", "L-336"],
+      ["FIR", "P-19", "EUR", "L-441"], ["FIR", "P-61", "EUR", "L-552"],
+      ["FIR", "P-70", "GBP", "L-701"], ["FIR", "P-70", "GBP", "L-702"],
+    ];
+
+    function classifyJoin(key) {
+      const accounts = ledger
+        .filter(row => key.every((value, index) => row[index] === value))
+        .map(row => row[3]);
+      const owners = {
+        Missing: ["PAM export", "Check the scoped export and crosswalk."],
+        Matched: ["Ledger", "Verify account role."],
+        Ambiguous: ["Ledger", "Resolve competing account references."],
+      };
+      const status = ["Missing", "Matched"][accounts.length] ?? "Ambiguous";
+      return { key, accounts, status, next: owners[status] };
+    }
+
+    const results = players.map(classifyJoin);
+    const openRows = results.filter(row => row.status !== "Matched");
+    const tbody = document.querySelector("#review-rows");
+    const ledgerBody = document.querySelector("#ledger-rows");
+    const rowCount = document.querySelector("#row-count");
+    const allButton = document.querySelector("#show-all");
+    const openButton = document.querySelector("#show-open");
+
+    function buildRow(values, status) {
+      const row = document.createElement("tr");
+      values.forEach((value, index) => {
+        const cell = row.insertCell();
+        cell.textContent = value;
+        if (status && index === 0) cell.className = status.toLowerCase();
+      });
+      return row;
+    }
+
+    function showResults(openOnly) {
+      const rows = openOnly ? openRows : results;
+      const renderedRows = rows.map(({key, accounts, status, next}) =>
+        buildRow([status, ...key, accounts.join(", ") || "None", ...next], status));
+      tbody.replaceChildren(...renderedRows);
+      allButton.setAttribute("aria-pressed", String(!openOnly));
+      openButton.setAttribute("aria-pressed", String(openOnly));
+      rowCount.textContent = `Showing ${rows.length} of ${results.length} player rows. ${openRows.length} remain open.`;
+    }
+
+    function downloadOpenRows() {
+      const headers = ["operator", "player", "currency", "candidate_accounts", "status", "owner", "next_check"];
+      const csvRows = openRows.map(({key, accounts, status, next}) =>
+        [...key, accounts.join(", "), status, ...next]);
+      const csv = [headers, ...csvRows].map(row =>
+        row.map(value => '"' + value.replaceAll('"', '""') + '"').join(",")).join("\r\n") + "\r\n";
+      const link = document.createElement("a");
+      link.href = "data:text/csv;charset=utf-8," + encodeURIComponent(csv);
+      link.download = "player-ledger-open-rows.csv";
+      link.click();
+    }
+
+    ledgerBody.replaceChildren(...ledger.map(row => buildRow(row)));
+    allButton.addEventListener("click", () => showResults(false));
+    openButton.addEventListener("click", () => showResults(true));
+    document.querySelector("#export").addEventListener("click", downloadOpenRows);
+    showResults(false);
+  </script>
+</body>
+</html>
